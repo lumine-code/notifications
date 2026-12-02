@@ -442,12 +442,17 @@
         ));
       });
       return describe("when notifications:toggle-log is dispatched", function () {
-        it("toggles the pane URI", function () {
-          spyOn(lumine.workspace, "toggle");
+        it("reveals the existing log immediately without moving focus", async function () {
+          const dock = lumine.workspace.getBottomDock();
+          const log = notificationsLogPane.itemForURI(NotificationsLog.prototype.getURI());
+          dock.hide();
+          const editor = await lumine.workspace.open();
+          editor.getElement().focus();
+          const focused = document.activeElement;
           lumine.commands.dispatch(workspaceElement, "notifications:toggle-log");
-          return expect(lumine.workspace.toggle).toHaveBeenCalledWith(
-            NotificationsLog.prototype.getURI(),
-          );
+          expect(dock.isVisible()).toBeTrue();
+          expect(dock.getActivePaneItem()).toBe(log);
+          expect(document.activeElement).toBe(focused);
         });
         describe("when the pane is destroyed", function () {
           beforeEach(function () {
