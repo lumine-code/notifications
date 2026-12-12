@@ -31,4 +31,19 @@ describe("Notifications recovery bootstrap", () => {
     ).toBeResolved();
     expect(destroy).toHaveBeenCalled();
   });
+
+  it("retires every in-flight restoration and ignores toggles after unload", async () => {
+    const main = pack.mainModule;
+    log = main.createLog();
+    const next = main.createLog();
+    try {
+      await lumine.packages.unloadPackage("notifications", { serialize: false });
+      expect(log.isDestroyed()).toBeTrue();
+      expect(next.isDestroyed()).toBeTrue();
+      expect(main.toggleLog()).toBeUndefined();
+      expect(main.notificationsLog).toBeNull();
+    } finally {
+      next.destroy();
+    }
+  });
 });
