@@ -206,6 +206,8 @@
         const toggle = element.querySelector("button.detail-toggle");
 
         expect(toggle).toBeVisible();
+        expect(toggle).toHaveClass("icon-button");
+        expect(toggle).not.toHaveClass("btn");
         expect(toggle.querySelector(".notification-icon")).toHaveClass("icon-alert");
         expect(toggle.textContent.trim()).toBe("");
         expect(toggle.getAttribute("aria-label")).toBe("Hide details");

@@ -93,7 +93,6 @@ lumine-notifications {
     }
 
     .detail-toggle {
-      --icon-button-focus-color: currentColor;
       width: 100%;
       padding: var(--notifications-icon-inset) 0 6px;
     }
