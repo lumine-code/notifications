@@ -1,18 +1,18 @@
 {
   "title": "notifications",
   "description": "Read the real completion notification after synchronizing a project folder.",
-  "recordedOn": "2026-11-26",
-  "sourceRevision": "46d9e64d1b5b21e1a29663d5b0c1f6d64cffad57",
-  "themeSourceRevision": "0f2c0e4518aa26315df6f13a10792493531b180b",
+  "recordedOn": "2026-12-16",
+  "sourceRevision": "b9992db0c8360aa69c9c089e3d9883349a7c1e8e",
+  "themeSourceRevision": "6c159686528467b975bd1d4bcc3acc79c8d63b12",
   "mode": "normal",
   "fontSettings": "default",
   "scenario": "demo.js",
-  "recipeHash": "f7b5fec30aaae7a464ca43e9961e19ae78990993b4c2d6fc06c15a4072f051b7",
+  "recipeHash": "016554b283e2f2224198126187e741fda60a73ff943aa6d1383b2d1258f16e18",
   "environment": {
     "platform": "win32",
     "arch": "x64",
-    "electron": "45.5.0",
-    "chrome": "156.0.8078.109",
+    "electron": "45.7.0",
+    "chrome": "156.0.8078.129",
     "devicePixelRatio": 1,
     "locale": "en-GB",
     "fontFamily": "Fira Code, Menlo, DejaVu Sans Mono, Consolas, monospace",
@@ -21,47 +21,47 @@
   },
   "viewport": { "width": 1150, "height": 520 },
   "cornerRadius": 10,
-  "privacy": { "version": 1, "location": "workspace-scratch", "textChecked": true },
+  "privacy": { "version": 1, "location": "local-scratch", "textChecked": true },
   "sources": {
     "editor": {
-      "revision": "def91adfc1057d3bcb57158b42601ecf597516ff",
+      "revision": "9cfda0bad7dfe570ddaf26fe918e42c8b2827fba",
       "dirty": true,
-      "workingTreeHash": "20f37397cb74e540bdbc9b35f8b1d54a04b90583181541c9b93a8406a417709d"
+      "workingTreeHash": "edf6a5684dbad23c2d4878022f0486b834aaf1e918ef31ec028495d1ee9fbd8b"
     },
     "package": {
-      "revision": "46d9e64d1b5b21e1a29663d5b0c1f6d64cffad57",
+      "revision": "b9992db0c8360aa69c9c089e3d9883349a7c1e8e",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "notifications": {
-      "revision": "46d9e64d1b5b21e1a29663d5b0c1f6d64cffad57",
+      "revision": "b9992db0c8360aa69c9c089e3d9883349a7c1e8e",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "folder-sync": {
-      "revision": "404ed2940eb7124b7bf43139c93f6d005bc43336",
+      "revision": "c8371e03fc025b790763515d048dc6aa2e81017f",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    },
+    "language-diff": {
+      "revision": "9cacbc84bb72164d3a928fc56677506277e79192",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "language-json": {
-      "revision": "999dcb569fbf1c4df98a21ac2ef65c2719429606",
+      "revision": "0c2a8319ded05933552d360ac3df0ce1ed96f17e",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "one-theme": {
-      "revision": "0f2c0e4518aa26315df6f13a10792493531b180b",
-      "dirty": false,
-      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
-    },
-    "title-bar": {
-      "revision": "8850d876504f9a33626b271eb928deb40c110a33",
+      "revision": "6c159686528467b975bd1d4bcc3acc79c8d63b12",
       "dirty": false,
       "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     },
     "tree-view": {
-      "revision": "7d4123599b29c99af303693e525d94baa8fc0575",
-      "dirty": true,
-      "workingTreeHash": "60a9fc84777f745a28d7d8af4329358e6a324cc656882865db35d682a8f4b24b"
+      "revision": "b499de55399f2ed326916cdbe6f99cea55608500",
+      "dirty": false,
+      "workingTreeHash": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
     }
   },
   "fixtures": [
@@ -84,7 +84,7 @@
       "label": "Read the real completion notification after synchronizing a project folder.",
       "width": 1150,
       "height": 520,
-      "sha256": "482a8c1875eb27ea96691b7dedd7e9fef8122e09b60617351e14644e6400ada4"
+      "sha256": "a201f2dac897b215e5372f91f15929cef7b422cbfa10a225717798af12b26df5"
     }
   ]
 }
