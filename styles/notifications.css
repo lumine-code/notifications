@@ -215,6 +215,15 @@ lumine-notifications {
       max-height: var(--notifications-max-height-detail);
       overflow-y: auto;
 
+      &:has(> .detail-content.editor-colors) {
+        color: var(--syntax-text-color);
+        background-color: var(--syntax-background-color);
+
+        .stack-toggle {
+          color: inherit;
+        }
+      }
+
       .line {
         font-family: var(--notifications-font-family-monospace);
 

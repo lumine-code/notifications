@@ -9,6 +9,7 @@ Fork of [pulsar-edit/pulsar](https://github.com/pulsar-edit/pulsar) (`packages/n
 - **Notification popups**: renders hint, info, success, warning, and error notifications from Lumine and its packages.
 - **Quiet hints**: renders a hint on the theme's own surface without a severity color, so an aside never reads as a smaller warning.
 - **Notification log**: keeps a searchable history of notifications in a dedicated panel.
+- **Syntax highlighting**: highlights literal details with the grammar named by `detailGrammar`, such as `source.diff`, when you expand the notification.
 - **Error reporting**: captures uncaught exceptions and presents them as dismissable error notifications.
 - **Configurable timeout**: control how long non-dismissable notifications stay on screen.
 

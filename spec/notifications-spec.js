@@ -196,6 +196,69 @@
         expect(lines.every((line) => line.children.length === 0)).toBe(true);
         expect(lines[2].getBoundingClientRect().height).toBeGreaterThan(0);
       });
+      it("highlights literal details once on first expansion and leaves the stack plain", async () => {
+        await lumine.packages.activatePackage("language-diff");
+        const highlight = spyOn(lumine.tools, "highlightText").and.callThrough();
+        const detail = "+ <new> & **file**\n! changed\n- old/";
+        const model = lumine.notifications.addInfo("Changes", {
+          detail,
+          detailCollapsed: true,
+          detailGrammar: "source.diff",
+          stack: "stack",
+          dismissable: true,
+        });
+        const view = lumine.views.getView(model);
+        const toggle = view.element.querySelector(".detail-toggle");
+        const content = view.element.querySelector(".detail-content");
+        expect(highlight).not.toHaveBeenCalled();
+        toggle.click();
+        expect(content.querySelector(".line").textContent).toBe("+ <new> & **file**");
+        toggle.click();
+        toggle.click();
+        await view.getRenderPromise();
+        expect(highlight).toHaveBeenCalledTimes(1);
+        expect(content.querySelector(".syntax--inserted")).not.toBeNull();
+        expect(content.querySelector(".syntax--changed")).not.toBeNull();
+        expect(content.querySelector(".syntax--deleted")).not.toBeNull();
+        expect(content.querySelector("new")).toBeNull();
+        const area = view.element.querySelector(".detail");
+        expect(area.scrollWidth).toBe(area.clientWidth);
+        expect(area.scrollHeight).toBe(area.clientHeight);
+        expect(Array.from(content.children, (line) => line.textContent).join("\n")).toBe(detail);
+        expect(view.element.querySelector(".stack-container .line").children.length).toBe(0);
+      });
+
+      it("highlights initially visible details and falls back to plain text for missing grammars", async () => {
+        await lumine.packages.activatePackage("language-json");
+        for (const grammar of ["source.json", "source.missing"]) {
+          const model = lumine.notifications.addInfo(grammar, {
+            detail: '{"key":"<b>value</b>"}',
+            detailGrammar: grammar,
+          });
+          const view = lumine.views.getView(model);
+          await view.getRenderPromise();
+          const content = view.element.querySelector(".detail-content");
+          expect(content.textContent).toBe(model.getDetail());
+          expect(content.querySelector("b")).toBeNull();
+          expect(content.classList.contains("editor-colors")).toBe(grammar === "source.json");
+        }
+      });
+
+      it("cancels pending detail highlighting when the notification is removed", async () => {
+        const highlight = spyOn(lumine.tools, "highlightText").and.returnValue(
+          new Promise(() => {}),
+        );
+        const model = lumine.notifications.addSuccess("Changes", {
+          detail: "+ new",
+          detailGrammar: "source.diff",
+          dismissable: true,
+        });
+        const { signal } = highlight.calls.mostRecent().args[2];
+        model.dismiss();
+        advanceClock(NotificationElement.prototype.animationDuration);
+        expect(signal.aborted).toBeTrue();
+      });
+
       it("opens ordinary details by default and lets the user collapse them", function () {
         const model = lumine.notifications.addWarning("Cannot open the project.", {
           detail: "The directory is unavailable.",
