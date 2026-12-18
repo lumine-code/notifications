@@ -13,16 +13,16 @@ describe("Notification status foreground pairs", () => {
   });
   afterEach(() => stylesheet.dispose());
 
-  it("restores the original error colors and lighter details in light and dark UI palettes", () => {
+  function pixels(color) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
     const context = canvas.getContext("2d");
-    const pixels = (color) => {
-      context.clearRect(0, 0, 1, 1);
-      context.fillStyle = color;
-      context.fillRect(0, 0, 1, 1);
-      return Array.from(context.getImageData(0, 0, 1, 1).data);
-    };
+    context.fillStyle = color;
+    context.fillRect(0, 0, 1, 1);
+    return Array.from(context.getImageData(0, 0, 1, 1).data);
+  }
+
+  it("restores the original error colors and lighter details in light and dark UI palettes", () => {
     // Reference values from the palette before the overlay-tint change.
     for (const palette of [
       {
@@ -62,6 +62,28 @@ describe("Notification status foreground pairs", () => {
         );
       }
     }
+  });
+
+  it("keeps the standard detail palette when syntax highlighting is applied", () => {
+    container.style.setProperty("--syntax-background-color", "rgb(10, 20, 30)");
+    container.style.setProperty("--syntax-text-color", "rgb(240, 240, 240)");
+    const notification = document.createElement("lumine-notification");
+    notification.className = "success has-detail";
+    notification.innerHTML =
+      '<div class="content"><div class="detail item"><div class="detail-content"><span>+ file</span></div></div></div>';
+    container.appendChild(notification);
+    const detail = notification.querySelector(".detail");
+    const { backgroundColor, color } = getComputedStyle(detail);
+    detail.firstElementChild.classList.add("editor-colors");
+    expect(getComputedStyle(detail).backgroundColor).toBe(backgroundColor);
+    expect(getComputedStyle(detail).color).toBe(color);
+
+    // A bright green token from a dark theme must remain green on the pale detail.
+    const token = detail.querySelector("span");
+    token.style.color = "rgb(150, 230, 160)";
+    const [red, green, blue] = pixels(getComputedStyle(token).webkitTextFillColor);
+    expect(green).toBeGreaterThan(Math.max(red, blue));
+    expect(green).toBeLessThan(128);
   });
 
   it("keeps dismiss actions as readable as their notification message", () => {
