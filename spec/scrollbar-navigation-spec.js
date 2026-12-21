@@ -16,7 +16,7 @@ describe("notification log scrollbar navigation", () => {
   afterEach(() => log.destroy());
 
   it("focuses and navigates the visible list without taking over filter buttons", () => {
-    expect(bind).toHaveBeenCalledOnceWith(log.list);
+    expect(bind).toHaveBeenCalledOnceWith(log.list, { wheel: true });
     expect(log.list.tabIndex).toBe(-1);
     const focus = spyOn(log.list, "focus");
     log.element.dispatchEvent(new FocusEvent("focus"));
