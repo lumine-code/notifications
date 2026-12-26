@@ -724,19 +724,13 @@ describe("Notifications", function () {
           });
           notificationContainer = workspaceElement.querySelector("lumine-notifications");
           fatalError = notificationContainer.querySelector("lumine-notification.fatal");
-          testContext.mock.method(fs, "realpathSync", function (p) {
-            return p;
-          });
-          return testContext.mock.method(
-            fatalError.issue,
-            "getPackagePathsByPackageName",
-            function () {
-              return {
-                "save-session": "/Users/someguy/.lumine/packages/save-session",
-                tabs: "/Applications/Lumine.app/Contents/Resources/app/node_modules/tabs",
-              };
+          testContext.mock.method(lumine.packages, "getLoadedPackages", () => [
+            { name: "save-session", path: "/Users/someguy/.lumine/packages/save-session" },
+            {
+              name: "tabs",
+              path: "/Applications/Lumine.app/Contents/Resources/app/node_modules/tabs",
             },
-          );
+          ]);
         });
         return it("chooses the first package in the trace", function () {
           return assert.equal(fatalError.issue.getPackageName(), "save-session");
