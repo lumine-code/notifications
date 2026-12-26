@@ -50,13 +50,7 @@ describe("notifications in editor windows", () => {
   it("keeps default notifications in main even when another window holds focus", async (t) => {
     const workspace = lumine.workspace;
     const extra = await workspace.openEditorWindow({ show: false });
-    t.mock.method(
-      workspace,
-      "getFocusedWindow",
-      ((value) => () => {
-        return value;
-      })(extra),
-    );
+    t.mock.method(workspace, "getFocusedWindow", () => extra);
     const notification = lumine.notifications.addInfo("Default notification.", {
       dismissable: true,
     });

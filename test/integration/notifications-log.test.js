@@ -260,13 +260,7 @@ describe("Notifications Log", function () {
           return assert.notEqual(copyReport, undefined);
         });
         it("copies the report from the log action", async (t) => {
-          t.mock.method(
-            lumine.clipboard,
-            "write",
-            ((value) => () => {
-              return value;
-            })(Promise.resolve()),
-          );
+          t.mock.method(lumine.clipboard, "write", globalThis.mockResult.value(Promise.resolve()));
           t.mock.method(lumine.notifications, "addSuccess", () => {});
 
           const copy = fatalError.querySelector("button.btn-copy-report");

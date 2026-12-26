@@ -103,13 +103,7 @@ describe("notification log instance ownership", () => {
     const gate = Promise.withResolvers();
     const notification = new Notification("info", "delayed");
     const view = lumine.views.getView(notification);
-    t.mock.method(
-      view,
-      "getRenderPromise",
-      ((value) => () => {
-        return value;
-      })(gate.promise),
-    );
+    t.mock.method(view, "getRenderPromise", globalThis.mockResult.value(gate.promise));
     t.mock.method(notification, "getType", () => "fatal");
     const log = createLog();
     log.addNotification(notification);

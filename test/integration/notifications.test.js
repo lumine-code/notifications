@@ -803,9 +803,7 @@ describe("Notifications", function () {
           testContext.mock.method(
             lumine.clipboard,
             "write",
-            ((value) => () => {
-              return value;
-            })(Promise.resolve()),
+            globalThis.mockResult.value(Promise.resolve()),
           );
           testContext.mock.method(lumine.notifications, "addSuccess", () => {});
 
