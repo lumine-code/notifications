@@ -1,14 +1,15 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const path = require("path");
 
 describe("notifications in editor windows", () => {
   let main, logs;
 
   beforeEach(async () => {
-    jasmine.useRealClock();
     await lumine.packages.deactivatePackage("notifications");
     lumine.notifications.clear();
-    jasmine.attachToDOM(lumine.workspace.getElement());
-    main = (await lumine.packages.activatePackage(path.join(__dirname, ".."))).mainModule;
+    globalThis.attachToDOM(lumine.workspace.getElement());
+    main = (await lumine.packages.activatePackage(path.join(__dirname, "../.."))).mainModule;
     logs = [];
   });
 
@@ -19,11 +20,11 @@ describe("notifications in editor windows", () => {
     await lumine.workspace.discardEditorWindows();
   });
 
-  it("places an explicit warning and its buttons in the owning window", async () => {
+  it("places an explicit warning and its buttons in the owning window", async (t) => {
     const workspace = lumine.workspace;
     const extra = await workspace.openEditorWindow({ show: false });
-    const save = jasmine.createSpy("save");
-    const cancel = jasmine.createSpy("cancel");
+    const save = t.mock.fn();
+    const cancel = t.mock.fn();
     const notification = lumine.notifications.addWarning("Save the example before running it.", {
       window: extra,
       dismissable: true,
@@ -34,29 +35,36 @@ describe("notifications in editor windows", () => {
     });
     const view = lumine.views.getView(notification);
 
-    expect(view.element.ownerDocument).toBe(extra.getDocument());
-    expect(extra.getElement().querySelector("lumine-notifications").contains(view.element)).toBe(
+    assert.equal(view.element.ownerDocument, extra.getDocument());
+    assert.equal(
+      extra.getElement().querySelector("lumine-notifications").contains(view.element),
       true,
     );
-    expect(workspace.getElement().contains(view.element)).toBe(false);
-    expect(lumine.views.getView(notification)).toBe(view);
+    assert.equal(workspace.getElement().contains(view.element), false);
+    assert.equal(lumine.views.getView(notification), view);
     view.element.querySelectorAll(".btn-toolbar .btn")[1].click();
-    expect(cancel).toHaveBeenCalledTimes(1);
-    expect(save).not.toHaveBeenCalled();
+    assert.equal(cancel.mock.callCount(), 1);
+    assert.equal(save.mock.callCount(), 0);
   });
 
-  it("keeps default notifications in main even when another window holds focus", async () => {
+  it("keeps default notifications in main even when another window holds focus", async (t) => {
     const workspace = lumine.workspace;
     const extra = await workspace.openEditorWindow({ show: false });
-    spyOn(workspace, "getFocusedWindow").and.returnValue(extra);
+    t.mock.method(
+      workspace,
+      "getFocusedWindow",
+      ((value) => () => {
+        return value;
+      })(extra),
+    );
     const notification = lumine.notifications.addInfo("Default notification.", {
       dismissable: true,
     });
     const element = lumine.views.getView(notification).element;
 
-    expect(element.ownerDocument).toBe(workspace.getMainWindow().getDocument());
-    expect(main.notificationsElement.contains(element)).toBe(true);
-    expect(extra.getElement().querySelector("lumine-notifications")).toBeNull();
+    assert.equal(element.ownerDocument, workspace.getMainWindow().getDocument());
+    assert.equal(main.notificationsElement.contains(element), true);
+    assert.equal(extra.getElement().querySelector("lumine-notifications"), null);
   });
 
   it("shows the same informational message independently in different windows", async () => {
@@ -75,18 +83,21 @@ describe("notifications in editor windows", () => {
     lumine.notifications.addNotification(local);
     lumine.notifications.addNotification(remote);
 
-    expect(main.notificationsElement.contains(lumine.views.getView(local).element)).toBe(true);
-    expect(extra.getElement().contains(lumine.views.getView(remote).element)).toBe(true);
+    assert.equal(main.notificationsElement.contains(lumine.views.getView(local).element), true);
+    assert.equal(extra.getElement().contains(lumine.views.getView(remote).element), true);
     const log = main.createLog();
     logs.push(log);
-    expect(log.logItems.map((item) => item.notification)).toEqual([local, remote]);
+    assert.deepEqual(
+      log.logItems.map((item) => item.notification),
+      [local, remote],
+    );
   });
 
-  it("keeps an immediately repeated decision reachable after the previous one is cancelled", () => {
+  it("keeps an immediately repeated decision reachable after the previous one is cancelled", (t) => {
     const Notification = require("lumine").Notification;
     const options = {
       dismissable: true,
-      buttons: [{ text: "Save", onDidClick: jasmine.createSpy("save") }],
+      buttons: [{ text: "Save", onDidClick: t.mock.fn() }],
     };
     const first = new Notification("warning", "Save the file before running it.", options);
     const second = new Notification("warning", "Save the file before running it.", options);
@@ -97,13 +108,16 @@ describe("notifications in editor windows", () => {
     lumine.notifications.addNotification(second);
 
     const view = lumine.views.getView(second);
-    expect(main.notificationsElement.contains(view.element)).toBe(true);
-    expect(view.element.classList.contains("remove")).toBe(false);
+    assert.equal(main.notificationsElement.contains(view.element), true);
+    assert.equal(view.element.classList.contains("remove"), false);
     view.element.querySelector(".btn-toolbar .btn").click();
-    expect(options.buttons[0].onDidClick).toHaveBeenCalledTimes(1);
+    assert.equal(options.buttons[0].onDidClick.mock.callCount(), 1);
     const log = main.createLog();
     logs.push(log);
-    expect(log.logItems.map((item) => item.notification)).toEqual([first, second]);
+    assert.deepEqual(
+      log.logItems.map((item) => item.notification),
+      [first, second],
+    );
   });
 
   it("restores the same view locally and falls back to main after its window closes", async () => {
@@ -119,23 +133,23 @@ describe("notifications in editor windows", () => {
     const root = view.element.parentElement;
     notification.dismiss();
     log.logItems[0].getElement().click();
-    expect(view.element.parentElement).toBe(root);
-    expect(view.element.classList.contains("remove")).toBe(false);
+    assert.equal(view.element.parentElement, root);
+    assert.equal(view.element.classList.contains("remove"), false);
 
     await workspace.attachWindow(extra);
 
-    expect(main.windowRoots.has(extra)).toBe(false);
-    expect(root.parentElement).toBeNull();
-    expect(notification.isDismissed()).toBe(true);
+    assert.equal(main.windowRoots.has(extra), false);
+    assert.equal(root.parentElement, null);
+    assert.equal(notification.isDismissed(), true);
     log.logItems[0].getElement().click();
-    expect(lumine.views.getView(notification)).toBe(view);
-    expect(view.element.ownerDocument).toBe(workspace.getMainWindow().getDocument());
-    expect(view.element.parentElement).toBe(main.notificationsElement);
-    expect(notification.isDismissed()).toBe(false);
-    expect(main.windowRoots.has(extra)).toBe(false);
+    assert.equal(lumine.views.getView(notification), view);
+    assert.equal(view.element.ownerDocument, workspace.getMainWindow().getDocument());
+    assert.equal(view.element.parentElement, main.notificationsElement);
+    assert.equal(notification.isDismissed(), false);
+    assert.equal(main.windowRoots.has(extra), false);
   });
 
-  it("removes every window root when the package deactivates", async () => {
+  it("removes every window root when the package deactivates", async (t) => {
     const workspace = lumine.workspace;
     const extra = await workspace.openEditorWindow({ show: false });
     const local = lumine.notifications.addInfo("Main window notification.", { dismissable: true });
@@ -143,19 +157,22 @@ describe("notifications in editor windows", () => {
       window: extra,
       dismissable: true,
     });
-    const dismissed = jasmine.createSpy("notification dismissed");
+    const dismissed = t.mock.fn();
     local.onDidDismiss(dismissed);
     remote.onDidDismiss(dismissed);
     const roots = [...main.windowRoots.values()].map((record) => record.element);
 
     await lumine.packages.deactivatePackage("notifications");
 
-    expect(roots.every((element) => element.parentElement == null)).toBe(true);
-    expect(local.isDismissed()).toBe(true);
-    expect(remote.isDismissed()).toBe(true);
-    expect(dismissed).toHaveBeenCalledTimes(2);
-    expect(main.windowRoots).toBeNull();
+    assert.equal(
+      roots.every((element) => element.parentElement == null),
+      true,
+    );
+    assert.equal(local.isDismissed(), true);
+    assert.equal(remote.isDismissed(), true);
+    assert.equal(dismissed.mock.callCount(), 2);
+    assert.equal(main.windowRoots, null);
     await workspace.attachWindow(extra);
-    expect(main.windowRoots).toBeNull();
+    assert.equal(main.windowRoots, null);
   });
 });

@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 const fs = require("fs");
 const path = require("path");
 
@@ -5,11 +7,11 @@ describe("Notification status foreground pairs", () => {
   let stylesheet, container;
   beforeEach(() => {
     stylesheet = lumine.styles.addStyleSheet(
-      fs.readFileSync(path.join(__dirname, "../styles/notifications.css"), "utf8"),
+      fs.readFileSync(path.join(__dirname, "../../styles/notifications.css"), "utf8"),
       { priority: 1000 },
     );
     container = document.createElement("lumine-notifications");
-    jasmine.attachToDOM(container);
+    globalThis.attachToDOM(container);
   });
   afterEach(() => stylesheet.dispose());
 
@@ -52,12 +54,14 @@ describe("Notification status foreground pairs", () => {
           '<div class="content"><div class="message item">Error</div><div class="detail item"><code>Details</code></div></div>';
         container.appendChild(notification);
         const content = getComputedStyle(notification.querySelector(".content"));
-        expect(pixels(content.backgroundColor)).toEqual(pixels(palette.body));
-        expect(pixels(content.color)).toEqual(pixels(palette.foreground));
-        expect(
+        assert.deepEqual(pixels(content.backgroundColor), pixels(palette.body));
+        assert.deepEqual(pixels(content.color), pixels(palette.foreground));
+        assert.deepEqual(
           pixels(getComputedStyle(notification.querySelector("code")).backgroundColor),
-        ).toEqual(pixels(palette.code));
-        expect(getComputedStyle(notification.querySelector(".detail")).backgroundColor).toBe(
+          pixels(palette.code),
+        );
+        assert.equal(
+          getComputedStyle(notification.querySelector(".detail")).backgroundColor,
           "rgba(255, 255, 255, 0.3)",
         );
       }
@@ -75,15 +79,15 @@ describe("Notification status foreground pairs", () => {
     const detail = notification.querySelector(".detail");
     const { backgroundColor, color } = getComputedStyle(detail);
     detail.firstElementChild.classList.add("editor-colors");
-    expect(getComputedStyle(detail).backgroundColor).toBe(backgroundColor);
-    expect(getComputedStyle(detail).color).toBe(color);
+    assert.equal(getComputedStyle(detail).backgroundColor, backgroundColor);
+    assert.equal(getComputedStyle(detail).color, color);
 
     // A bright green token from a dark theme must remain green on the pale detail.
     const token = detail.querySelector("span");
     token.style.color = "rgb(150, 230, 160)";
     const [red, green, blue] = pixels(getComputedStyle(token).webkitTextFillColor);
-    expect(green).toBeGreaterThan(Math.max(red, blue));
-    expect(green).toBeLessThan(128);
+    assert.ok(green > Math.max(red, blue));
+    assert.ok(green < 128);
   });
 
   it("keeps dismiss actions as readable as their notification message", () => {
@@ -95,8 +99,8 @@ describe("Notification status foreground pairs", () => {
       container.appendChild(notification);
       const foreground = getComputedStyle(notification.querySelector(".content")).color;
       for (const action of notification.querySelectorAll(".close, .close-all")) {
-        expect(getComputedStyle(action).color).withContext(status).toBe(foreground);
-        expect(getComputedStyle(action).opacity).withContext(status).toBe("1");
+        assert.equal(getComputedStyle(action).color, foreground, status);
+        assert.equal(getComputedStyle(action).opacity, "1", status);
       }
     }
   });
@@ -110,8 +114,8 @@ describe("Notification status foreground pairs", () => {
     container.appendChild(notification);
 
     const close = getComputedStyle(notification.querySelector(".close"));
-    expect(close.borderTopLeftRadius).toBe("0px");
-    expect(close.borderBottomLeftRadius).toBe("0px");
+    assert.equal(close.borderTopLeftRadius, "0px");
+    assert.equal(close.borderBottomLeftRadius, "0px");
   });
 
   it("lets each diagnostic background and its readable foreground control the icon stripe", () => {
@@ -123,8 +127,8 @@ describe("Notification status foreground pairs", () => {
       notification.innerHTML = '<div class="notification-rail"></div>';
       container.appendChild(notification);
       const stripe = getComputedStyle(notification.querySelector(".notification-rail"));
-      expect(stripe.backgroundColor).toBe("rgb(240, 240, 240)");
-      expect(stripe.color).toBe("rgb(10, 20, 30)");
+      assert.equal(stripe.backgroundColor, "rgb(240, 240, 240)");
+      assert.equal(stripe.color, "rgb(10, 20, 30)");
     }
   });
 });

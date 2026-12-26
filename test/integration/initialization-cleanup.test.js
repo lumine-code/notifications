@@ -1,3 +1,5 @@
+const { describe, beforeEach, afterEach, it } = require("node:test");
+const assert = require("node:assert/strict");
 describe("Notifications recovery bootstrap", () => {
   let pack, log;
 
@@ -17,19 +19,19 @@ describe("Notifications recovery bootstrap", () => {
   });
 
   it("unloads before its notification observers have activated", async () => {
-    expect(pack.mainActivated).toBe(false);
-    await expectAsync(
+    assert.equal(pack.mainActivated, false);
+    await assert.doesNotReject(
       lumine.packages.unloadPackage("notifications", { serialize: false }),
-    ).toBeResolved();
+    );
   });
 
-  it("destroys a log restored before activation when the package unloads", async () => {
+  it("destroys a log restored before activation when the package unloads", async (t) => {
     log = pack.mainModule.createLog({ typesHidden: ["info"] });
-    const destroy = spyOn(log, "destroy").and.callThrough();
-    await expectAsync(
+    const destroy = t.mock.method(log, "destroy");
+    await assert.doesNotReject(
       lumine.packages.unloadPackage("notifications", { serialize: false }),
-    ).toBeResolved();
-    expect(destroy).toHaveBeenCalled();
+    );
+    assert.ok(destroy.mock.callCount() > 0);
   });
 
   it("retires every in-flight restoration and ignores toggles after unload", async () => {
@@ -38,10 +40,10 @@ describe("Notifications recovery bootstrap", () => {
     const next = main.createLog();
     try {
       await lumine.packages.unloadPackage("notifications", { serialize: false });
-      expect(log.isDestroyed()).toBeTrue();
-      expect(next.isDestroyed()).toBeTrue();
-      expect(main.toggleLog()).toBeUndefined();
-      expect(main.notificationsLog).toBeNull();
+      assert.equal(log.isDestroyed(), true);
+      assert.equal(next.isDestroyed(), true);
+      assert.equal(main.toggleLog(), undefined);
+      assert.equal(main.notificationsLog, null);
     } finally {
       next.destroy();
     }
