@@ -49,7 +49,7 @@ describe("Notifications Log empty state", () => {
     assert.equal(log.element.querySelector("header"), header);
     assert.equal(header.querySelector(".notifications-clear-log"), clear);
     lumine.notifications.clear();
-    assert.ok(log.list.children.length === 0);
+    assert.equal(log.list.children.length, 0);
     assert.equal(log.empty.hidden, false);
     assert.equal(log.empty.textContent, "No notifications");
   });
@@ -59,7 +59,7 @@ describe("Notifications Log empty state", () => {
     const element = log.element;
     log.destroy();
     assert.equal(element.isConnected, false);
-    assert.ok(log.list.children.length === 0);
+    assert.equal(log.list.children.length, 0);
     assert.deepEqual(log.logItems, []);
     assert.equal(log.addNotification(new Notification("warning", "Late warning")), undefined);
     assert.equal(log.toggleType("info", false), undefined);

@@ -1,6 +1,5 @@
 const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 const { Notification } = require("lumine");
 
 describe("notification log instance ownership", () => {
@@ -96,12 +95,7 @@ describe("notification log instance ownership", () => {
     timers[0].arguments[0]();
     assert.equal(tick.mock.callCount(), 1);
     log.clearLogItems();
-    assert.ok(
-      ((calls, expected) => calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-        clear.mock.calls,
-        [timers[0].result],
-      ),
-    );
+    globalThis.assertCalledWith(clear, timers[0].result);
     assert.deepEqual(log.logItems, []);
   });
 
@@ -191,7 +185,7 @@ describe("notification log instance ownership", () => {
     log.addNotification(lumine.notifications.addInfo("late notification"));
 
     assert.deepEqual(log.logItems, []);
-    assert.ok(log.list.childElementCount === 0);
+    assert.equal(log.list.childElementCount, 0);
   });
 
   it("preserves explicitly restored type filters and their serialization", () => {

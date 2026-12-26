@@ -18,26 +18,17 @@ describe("notification log scrollbar navigation", () => {
   afterEach(() => log.destroy());
 
   it("focuses and navigates the visible list without taking over filter buttons", (t) => {
-    assert.deepEqual(
-      bind.mock.calls.map((call) => call.arguments),
-      [[log.list, { wheel: true }]],
-    );
+    assert.deepEqual(globalThis.callArgs(bind), [[log.list, { wheel: true }]]);
     assert.equal(log.list.tabIndex, -1);
     const focus = t.mock.method(log.list, "focus", () => {});
     log.element.dispatchEvent(new FocusEvent("focus"));
     assert.equal(focus.mock.callCount(), 0);
     log.addNotification(new Notification("info", "An existing log entry"));
     log.element.dispatchEvent(new FocusEvent("focus"));
-    assert.deepEqual(
-      focus.mock.calls.map((call) => call.arguments),
-      [[{ preventScroll: true }]],
-    );
+    assert.deepEqual(globalThis.callArgs(focus), [[{ preventScroll: true }]]);
     const reveal = t.mock.method(lumine.scrollbars, "reveal", () => {});
     lumine.commands.dispatch(log.list, "core:page-down");
-    assert.deepEqual(
-      reveal.mock.calls.map((call) => call.arguments),
-      [[log.list]],
-    );
+    assert.deepEqual(globalThis.callArgs(reveal), [[log.list]]);
     reveal.mock.resetCalls();
     lumine.commands.dispatch(log.element.querySelector("button"), "core:page-down");
     log.addNotification(new Notification("warning", "A newly arriving log entry"));

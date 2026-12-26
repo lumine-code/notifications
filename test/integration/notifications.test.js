@@ -8,7 +8,6 @@ require("node:test").beforeEach((t) => {
 require("node:test").afterEach(() => clock.reset());
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 
 const { Notification, Icon } = require("lumine");
 const { generateFakeFetchResponses, generateException } = require("../../spec/helper");
@@ -76,7 +75,7 @@ describe("Notifications", function () {
     });
     it("adds an lumine-notification element to the container with a class corresponding to the type", function () {
       var notification;
-      assert.ok(notificationContainer.childNodes.length === 0);
+      assert.equal(notificationContainer.childNodes.length, 0);
       lumine.notifications.addSuccess("A message");
       notification = notificationContainer.querySelector("lumine-notification.success");
       assert.equal(notificationContainer.childNodes.length, 1);
@@ -215,7 +214,7 @@ describe("Notifications", function () {
       assert.equal(area.scrollWidth, area.clientWidth);
       assert.equal(area.scrollHeight, area.clientHeight);
       assert.equal(Array.from(content.children, (line) => line.textContent).join("\n"), detail);
-      assert.ok(view.element.querySelector(".stack-container .line").children.length === 0);
+      assert.equal(view.element.querySelector(".stack-container .line").children.length, 0);
     });
 
     it("highlights initially visible details and falls back to plain text for missing grammars", async () => {
@@ -234,7 +233,7 @@ describe("Notifications", function () {
       }
     });
 
-    it("cancels pending detail highlighting when the notification is removed", async (testContext) => {
+    it("cancels pending detail highlighting when the notification is removed", (testContext) => {
       const pendingResult = new Promise(() => {});
       const highlight = testContext.mock.method(lumine.tools, "highlightText", () => pendingResult);
       const model = lumine.notifications.addSuccess("Changes", {
@@ -358,7 +357,7 @@ describe("Notifications", function () {
         clock.tick(NotificationElement.prototype.visibilityDuration);
         assert.ok(notificationElement.classList.contains("remove"));
         clock.tick(NotificationElement.prototype.animationDuration);
-        return assert.ok(notificationContainer.childNodes.length === 0);
+        return assert.equal(notificationContainer.childNodes.length, 0);
       });
       it("is removed when the close icon is clicked", async () => {
         globalThis.attachToDOM(workspaceElement);
@@ -374,7 +373,7 @@ describe("Notifications", function () {
         clock.tick(NotificationElement.prototype.visibilityDuration);
         assert.ok(notificationElement.classList.contains("remove"));
         clock.tick(NotificationElement.prototype.animationDuration);
-        return assert.ok(notificationContainer.childNodes.length === 0);
+        return assert.equal(notificationContainer.childNodes.length, 0);
       });
       it("returns focus to the editor when its native close button is activated", async () => {
         globalThis.attachToDOM(workspaceElement);
@@ -393,7 +392,7 @@ describe("Notifications", function () {
         assert.equal(model.isDismissed(), true);
         assert.equal(editor.getElement().contains(document.activeElement), true);
       });
-      it("keeps an automatic notification open when an action receives keyboard focus", async () => {
+      it("keeps an automatic notification open when an action receives keyboard focus", () => {
         globalThis.attachToDOM(workspaceElement);
         const model = lumine.notifications.addSuccess("Read [details](https://example.com)");
         const element = notificationContainer.querySelector("lumine-notification.success");
@@ -413,7 +412,7 @@ describe("Notifications", function () {
         clock.tick(NotificationElement.prototype.visibilityDuration * 3);
         assert.ok(notificationElement.classList.contains("remove"));
         clock.tick(NotificationElement.prototype.animationDuration * 3);
-        return assert.ok(notificationContainer.childNodes.length === 0);
+        return assert.equal(notificationContainer.childNodes.length, 0);
       });
       return it("focuses the active pane only if the dismissed notification has focus", async () => {
         globalThis.attachToDOM(workspaceElement);
@@ -436,7 +435,7 @@ describe("Notifications", function () {
         notificationElement2.querySelector(".close.icon").click();
         clock.tick(NotificationElement.prototype.visibilityDuration);
         clock.tick(NotificationElement.prototype.animationDuration);
-        assert.ok(notificationContainer.childNodes.length === 0);
+        assert.equal(notificationContainer.childNodes.length, 0);
         return assert.equal(
           lumine.views
             .getView(lumine.workspace.getActiveTextEditor())
@@ -458,7 +457,7 @@ describe("Notifications", function () {
         assert.ok(notification.classList.contains("remove"));
         assert.equal(notificationContainer.childNodes.length, 1);
         clock.tick(NotificationElement.prototype.animationDuration);
-        return assert.ok(notificationContainer.childNodes.length === 0);
+        return assert.equal(notificationContainer.childNodes.length, 0);
       });
       return describe("when the notification is clicked", function () {
         beforeEach(function () {
@@ -609,12 +608,12 @@ describe("Notifications", function () {
           return (fatalError = notificationContainer.querySelector("lumine-notification.fatal"));
         });
         return it("does not display a notification", function () {
-          assert.ok(notificationContainer.childNodes.length === 0);
+          assert.equal(notificationContainer.childNodes.length, 0);
           return assert.equal(fatalError, null);
         });
       });
       describe("when the exception has no core or package paths in the stack trace", function () {
-        return it("does not display a notification", async (testContext) => {
+        return it("does not display a notification", (testContext) => {
           lumine.notifications.clear();
           testContext.mock.method(lumine.window, "isDevMode", () => false);
           const handler = testContext.mock.fn();
@@ -813,15 +812,10 @@ describe("Notifications", function () {
           fatalError.querySelector(".btn-copy-report").click();
           await conditionPromise(() => lumine.notifications.addSuccess.mock.callCount() > 0);
 
-          assert.ok(
-            lumine.clipboard.write.mock.calls.some((call) =>
-              isDeepStrictEqual(call.arguments, [issueBody]),
-            ),
-          );
-          assert.ok(
-            lumine.notifications.addSuccess.mock.calls.some((call) =>
-              isDeepStrictEqual(call.arguments, ["Error report copied to the clipboard."]),
-            ),
+          globalThis.assertCalledWith(lumine.clipboard.write, issueBody);
+          globalThis.assertCalledWith(
+            lumine.notifications.addSuccess,
+            "Error report copied to the clipboard.",
           );
         });
         it("warns when the error report cannot be copied", async (testContext) => {
@@ -840,12 +834,10 @@ describe("Notifications", function () {
             await globalThis.timeoutPromise(100);
 
             assert.deepEqual(unhandledRejections, []);
-            assert.ok(
-              ((calls, expected) =>
-                calls.some((call) => isDeepStrictEqual(call.arguments, expected)))(
-                lumine.notifications.addWarning.mock.calls,
-                ["Unable to copy the error report.", { detail: error.message, dismissable: true }],
-              ),
+            globalThis.assertCalledWith(
+              lumine.notifications.addWarning,
+              "Unable to copy the error report.",
+              { detail: error.message, dismissable: true },
             );
           } finally {
             window.removeEventListener("unhandledrejection", onUnhandledRejection);

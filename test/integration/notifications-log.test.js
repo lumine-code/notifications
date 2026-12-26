@@ -8,7 +8,6 @@ require("node:test").beforeEach((t) => {
 require("node:test").afterEach(() => clock.reset());
 const { describe, beforeEach, it } = require("node:test");
 const assert = require("node:assert/strict");
-const { isDeepStrictEqual } = require("node:util");
 
 const { Notification, Icon } = require("lumine");
 const { generateFakeFetchResponses, generateException } = require("../../spec/helper");
@@ -125,7 +124,7 @@ describe("Notifications Log", function () {
       assert.equal(heading.querySelector("strong").textContent, "copy");
       const preview = item.querySelector(".detail-preview");
       assert.equal(preview.textContent, detail);
-      assert.ok(preview.children.length === 0);
+      assert.equal(preview.children.length, 0);
       const previewBounds = preview.getBoundingClientRect();
       assert.ok(previewBounds.height > 0);
       assert.ok(previewBounds.top >= heading.getBoundingClientRect().bottom);
@@ -276,10 +275,9 @@ describe("Notifications Log", function () {
           await conditionPromise(() => lumine.notifications.addSuccess.mock.callCount() > 0);
 
           assert.ok(lumine.clipboard.write.mock.callCount() > 0);
-          assert.ok(
-            lumine.notifications.addSuccess.mock.calls.some((call) =>
-              isDeepStrictEqual(call.arguments, ["Error report copied to the clipboard."]),
-            ),
+          globalThis.assertCalledWith(
+            lumine.notifications.addSuccess,
+            "Error report copied to the clipboard.",
           );
         });
         it("opens the issue URL once from the log action", async (t) => {
