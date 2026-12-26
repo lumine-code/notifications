@@ -1,16 +1,12 @@
-let clock;
-let testMocks;
-require("node:test").beforeEach((t) => {
-  testMocks = t.mock;
-  clock = t.mock.timers;
-  clock.enable({ apis: ["setTimeout", "setInterval", "Date"] });
-});
-require("node:test").afterEach(() => clock.reset());
-const { describe, beforeEach, it } = require("node:test");
+const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 
 const { Notification, Icon } = require("lumine");
-const { generateFakeFetchResponses, generateException } = require("../../spec/helper");
+const {
+  generateFakeFetchResponses,
+  generateException,
+  finishNotificationClock,
+} = require("../../spec/helper");
 const fs = require("node:fs");
 const path = require("node:path");
 let NotificationElement, NotificationIssue, UserUtils;
@@ -55,19 +51,18 @@ describe("Notifications", function () {
     });
   });
   return describe("when notifications are added to lumine.notifications", function () {
+    let testMocks, clock;
+    function startNotificationClock() {
+      clock = testMocks.timers;
+      clock.enable({ apis: ["setTimeout"] });
+    }
+    afterEach(() => finishNotificationClock(clock));
     var notificationContainer;
     notificationContainer = null;
-    beforeEach(function () {
-      var enableInitNotification;
-      enableInitNotification = lumine.notifications.addSuccess(
-        "A message to trigger initialization",
-        {
-          dismissable: true,
-        },
-      );
-      enableInitNotification.dismiss();
-      clock.tick(NotificationElement.prototype.visibilityDuration);
-      clock.tick(NotificationElement.prototype.animationDuration);
+    beforeEach(async function (t) {
+      testMocks = t.mock;
+      clock = null;
+      (await activationPromise).mainModule.initializeIfNotInitialized();
       notificationContainer = workspaceElement.querySelector("lumine-notifications");
       globalThis.attachToDOM(workspaceElement);
       return generateFakeFetchResponses(testMocks);
@@ -233,6 +228,7 @@ describe("Notifications", function () {
     });
 
     it("cancels pending detail highlighting when the notification is removed", (testContext) => {
+      startNotificationClock();
       const pendingResult = new Promise(() => {});
       const highlight = testContext.mock.method(lumine.tools, "highlightText", () => pendingResult);
       const model = lumine.notifications.addSuccess("Changes", {
@@ -283,6 +279,7 @@ describe("Notifications", function () {
       }
     });
     it("keeps a collapsed notification the same height as its summary alone", function () {
+      startNotificationClock();
       const summary = "Could not delete a file.";
       const plain = lumine.notifications.addWarning(summary, { dismissable: true });
       const summaryHeight = lumine.views.getView(plain).element.offsetHeight;
@@ -346,6 +343,7 @@ describe("Notifications", function () {
     });
     describe("when a dismissable notification is added", function () {
       it("is removed when Notification::dismiss() is called", function () {
+        startNotificationClock();
         var notification, notificationElement;
         notification = lumine.notifications.addSuccess("A message", {
           dismissable: true,
@@ -361,6 +359,7 @@ describe("Notifications", function () {
       it("is removed when the close icon is clicked", async () => {
         globalThis.attachToDOM(workspaceElement);
         await lumine.workspace.open();
+        startNotificationClock();
         var notificationElement;
         lumine.notifications.addSuccess("A message", {
           dismissable: true,
@@ -392,6 +391,7 @@ describe("Notifications", function () {
         assert.equal(editor.getElement().contains(document.activeElement), true);
       });
       it("keeps an automatic notification open when an action receives keyboard focus", () => {
+        startNotificationClock();
         globalThis.attachToDOM(workspaceElement);
         const model = lumine.notifications.addSuccess("Read [details](https://example.com)");
         const element = notificationContainer.querySelector("lumine-notification.success");
@@ -401,6 +401,7 @@ describe("Notifications", function () {
         assert.ok(!element.classList.contains("remove"));
       });
       it("is removed when core:cancel is triggered", function () {
+        startNotificationClock();
         var notificationElement;
         lumine.notifications.addSuccess("A message", {
           dismissable: true,
@@ -416,6 +417,7 @@ describe("Notifications", function () {
       return it("focuses the active pane only if the dismissed notification has focus", async () => {
         globalThis.attachToDOM(workspaceElement);
         await lumine.workspace.open();
+        startNotificationClock();
         var notification1, notificationElement2;
         notification1 = lumine.notifications.addSuccess("First message", {
           dismissable: true,
@@ -447,6 +449,7 @@ describe("Notifications", function () {
       var model, notification, ref2;
       ((ref2 = []), (notification = ref2[0]), (model = ref2[1]));
       beforeEach(function () {
+        startNotificationClock();
         model = lumine.notifications.addSuccess("A message");
         return (notification = notificationContainer.querySelector("lumine-notification.success"));
       });
@@ -477,6 +480,7 @@ describe("Notifications", function () {
       var notification;
       notification = [][0];
       beforeEach(function () {
+        startNotificationClock();
         lumine.config.set("notifications.defaultTimeout", 1000);
         lumine.notifications.addSuccess("A message");
         return (notification = notificationContainer.querySelector("lumine-notification.success"));
@@ -508,6 +512,7 @@ describe("Notifications", function () {
     });
     describe("when the `buttons` options is used", function () {
       it("allows an action to dismiss its transient notification before click bubbling", function () {
+        startNotificationClock();
         const notification = lumine.notifications.addInfo("Completed action", {
           buttons: [
             {

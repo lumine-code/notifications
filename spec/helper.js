@@ -1,3 +1,17 @@
+// Only notification deadlines use simulated time. Let panes and the log's
+// timestamp interval keep their original clock throughout the test.
+exports.finishNotificationClock = function finishNotificationClock(clock) {
+  if (!clock) return;
+  const { visibilityDuration, animationDuration } =
+    require("../lib/notification-element").prototype;
+  try {
+    clock.tick(visibilityDuration);
+    clock.tick(animationDuration);
+  } finally {
+    clock.reset();
+  }
+};
+
 exports.generateException = function generateException() {
   try {
     // eslint-disable-next-line no-undef -- intentional ReferenceError for the test

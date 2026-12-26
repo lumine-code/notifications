@@ -1,16 +1,12 @@
-let clock;
-let testMocks;
-require("node:test").beforeEach((t) => {
-  testMocks = t.mock;
-  clock = t.mock.timers;
-  clock.enable({ apis: ["setTimeout", "setInterval", "Date"] });
-});
-require("node:test").afterEach(() => clock.reset());
-const { describe, beforeEach, it } = require("node:test");
+const { describe, beforeEach, afterEach, it } = require("node:test");
 const assert = require("node:assert/strict");
 
 const { Notification, Icon } = require("lumine");
-const { generateFakeFetchResponses, generateException } = require("../../spec/helper");
+const {
+  generateFakeFetchResponses,
+  generateException,
+  finishNotificationClock,
+} = require("../../spec/helper");
 const NotificationElement = require("../../lib/notification-element");
 const NotificationIssue = require("../../lib/notification-issue");
 const NotificationsLog = require("../../lib/notifications-log");
@@ -60,9 +56,14 @@ describe("Notifications Log", function () {
     });
   });
   describe("when notifications are added to lumine.notifications", function () {
+    let clock, testMocks;
+    afterEach(() => finishNotificationClock(clock));
     var notificationsLogContainer;
     notificationsLogContainer = null;
-    beforeEach(function () {
+    beforeEach(function (t) {
+      testMocks = t.mock;
+      clock = t.mock.timers;
+      clock.enable({ apis: ["setTimeout"] });
       var enableInitNotification;
       enableInitNotification = lumine.notifications.addSuccess(
         "A message to trigger initialization",
@@ -413,7 +414,11 @@ describe("Notifications Log", function () {
     });
   });
   describe("when notifications are cleared", function () {
-    beforeEach(function () {
+    let clock;
+    afterEach(() => finishNotificationClock(clock));
+    beforeEach(function (t) {
+      clock = t.mock.timers;
+      clock.enable({ apis: ["setTimeout"] });
       var clearButton;
       clearButton = workspaceElement.querySelector(".notifications-log .notifications-clear-log");
       lumine.notifications.addInfo("A message", {
