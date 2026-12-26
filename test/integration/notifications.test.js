@@ -11,9 +11,8 @@ const assert = require("node:assert/strict");
 
 const { Notification, Icon } = require("lumine");
 const { generateFakeFetchResponses, generateException } = require("../../spec/helper");
-const fs = require("@lumine-code/fs-plus");
+const fs = require("node:fs");
 const path = require("node:path");
-const temp = require("@lumine-code/fs-temp").track();
 let NotificationElement, NotificationIssue, UserUtils;
 
 describe("Notifications", function () {
@@ -888,14 +887,15 @@ describe("Notifications", function () {
           // root is itself a symlink (/var -> /private/var), which would make
           // the package-name lookup miss the realpathed stack frames.
           packagesDir = path.join(
-            fs.realpathSync(temp.mkdirSync("lumine-packages-")),
+            fs.realpathSync(globalThis.createTempDirectory("lumine-packages-")),
             ".lumine",
             "packages",
           );
           lumine.packages.packageDirPaths.push(packagesDir);
           packageDir = path.join(packagesDir, "..", "..", "github", "linked-package");
-          fs.makeTreeSync(path.dirname(path.join(packagesDir, "linked-package")));
+          fs.mkdirSync(packagesDir, { recursive: true });
           fs.symlinkSync(packageDir, path.join(packagesDir, "linked-package"), "junction");
+          fs.mkdirSync(packageDir, { recursive: true });
           fs.writeFileSync(
             path.join(packageDir, "package.json"),
             '{\n  "name": "linked-package",\n  "version": "1.0.0",\n  "repository": "https://github.com/lumine-code/lumine"\n}',
@@ -940,9 +940,10 @@ describe("Notifications", function () {
           var detail, message, packageDir, packagesDir, stack;
           testContext.mock.method(lumine.window, "isDevMode", () => false);
           generateFakeFetchResponses(testMocks);
-          packagesDir = temp.mkdirSync("lumine-packages-");
+          packagesDir = globalThis.createTempDirectory("lumine-packages-");
           lumine.packages.packageDirPaths.push(path.join(packagesDir, ".lumine", "packages"));
           packageDir = path.join(packagesDir, ".lumine", "packages", "unloaded");
+          fs.mkdirSync(packageDir, { recursive: true });
           fs.writeFileSync(
             path.join(packageDir, "package.json"),
             '{\n  "name": "unloaded",\n  "version": "1.0.0",\n  "repository": "https://github.com/lumine-code/lumine"\n}',
@@ -976,9 +977,10 @@ describe("Notifications", function () {
           var detail, message, packageDir, packagesDir, stack;
           testContext.mock.method(lumine.window, "isDevMode", () => false);
           generateFakeFetchResponses(testMocks);
-          packagesDir = temp.mkdirSync("lumine-packages-");
+          packagesDir = globalThis.createTempDirectory("lumine-packages-");
           lumine.packages.packageDirPaths.push(path.join(packagesDir, ".lumine", "packages"));
           packageDir = path.join(packagesDir, ".lumine", "packages", "broken-load");
+          fs.mkdirSync(packageDir, { recursive: true });
           fs.writeFileSync(
             path.join(packageDir, "package.json"),
             '{\n  "name": "broken-load",\n  "version": "1.0.0",\n  "repository": "https://github.com/lumine-code/lumine"\n}',
@@ -1018,9 +1020,10 @@ describe("Notifications", function () {
           var detail, message, packageDir, packagesDir, stack;
           testContext.mock.method(lumine.window, "isDevMode", () => false);
           generateFakeFetchResponses(testMocks);
-          packagesDir = temp.mkdirSync("lumine-packages-");
+          packagesDir = globalThis.createTempDirectory("lumine-packages-");
           lumine.packages.packageDirPaths.push(path.join(packagesDir, ".lumine", "packages"));
           packageDir = path.join(packagesDir, ".lumine", "packages", "language-broken-grammar");
+          fs.mkdirSync(packageDir, { recursive: true });
           fs.writeFileSync(
             path.join(packageDir, "package.json"),
             '{\n  "name": "language-broken-grammar",\n  "version": "1.0.0",\n  "repository": "https://github.com/lumine-code/lumine"\n}',
@@ -1065,9 +1068,10 @@ describe("Notifications", function () {
           var detail, message, packageDir, packagesDir, stack;
           testContext.mock.method(lumine.window, "isDevMode", () => false);
           generateFakeFetchResponses(testMocks);
-          packagesDir = temp.mkdirSync("lumine-packages-");
+          packagesDir = globalThis.createTempDirectory("lumine-packages-");
           lumine.packages.packageDirPaths.push(path.join(packagesDir, ".lumine", "packages"));
           packageDir = path.join(packagesDir, ".lumine", "packages", "broken-activation");
+          fs.mkdirSync(packageDir, { recursive: true });
           fs.writeFileSync(
             path.join(packageDir, "package.json"),
             '{\n  "name": "broken-activation",\n  "version": "1.0.0",\n  "repository": "https://github.com/lumine-code/lumine"\n}',
@@ -1110,9 +1114,10 @@ describe("Notifications", function () {
           testContext.mock.method(lumine.window, "isDevMode", () => false);
           generateFakeFetchResponses(testMocks);
 
-          const packagesDir = temp.mkdirSync("lumine-packages-");
+          const packagesDir = globalThis.createTempDirectory("lumine-packages-");
           lumine.packages.packageDirPaths.push(path.join(packagesDir, ".lumine", "packages"));
           const packageDir = path.join(packagesDir, ".lumine", "packages", "url-only");
+          fs.mkdirSync(packageDir, { recursive: true });
           fs.writeFileSync(
             path.join(packageDir, "package.json"),
             JSON.stringify({
