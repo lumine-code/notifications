@@ -99,6 +99,97 @@ describe("notification log instance ownership", () => {
     assert.deepEqual(log.logItems, []);
   });
 
+  it("pauses hidden timestamps and catches up on the next reveal without reviving cleared rows", async (t) => {
+    const log = createLog();
+    await lumine.workspace.open(log, { activatePane: false });
+    const dock = lumine.workspace.paneContainerForItem(log);
+    dock.show();
+    const oldest = log.logItems[0];
+    const update = t.mock.method(oldest, "updateTimestamp");
+    const now = Date.now();
+    t.mock.method(Date, "now", () => now + 120000);
+    dock.hide();
+    assert.equal(log.timestampInterval, null);
+    const first = lumine.notifications.addInfo("first hidden item");
+    const latest = lumine.notifications.addInfo("hidden item");
+    assert.equal(log.list.children.length, 1);
+    assert.deepEqual(
+      log.logItems.slice(-2).map((item) => item.notification),
+      [first, latest],
+    );
+    assert.equal(log.timestampInterval, null);
+    dock.show();
+    assert.equal(update.mock.callCount(), 1);
+    assert.equal(log.logItems.at(-1).notification, latest);
+    assert.equal(log.list.children.length, 3);
+    assert.equal(log.list.firstElementChild, log.logItems.at(-1).getElement());
+    assert.equal(log.list.lastElementChild, oldest.getElement());
+    assert.ok(log.timestampInterval);
+    dock.hide();
+    lumine.notifications.addInfo("discarded item");
+    lumine.notifications.clear();
+    dock.show();
+    assert.equal(log.list.children.length, 0);
+    assert.equal(log.timestampInterval, null);
+  });
+
+  it("holds incoming rows for a restored tab before its first reveal", () => {
+    const dock = lumine.workspace.getBottomDock();
+    const log = createLog();
+    dock.beginInitialRestore({ visible: false, size: 300 });
+    try {
+      dock.getActivePane().addItem(log);
+      lumine.notifications.addInfo("published during restore");
+      assert.equal(log.list.children.length, 1);
+      assert.equal(log.timestampInterval, null);
+    } finally {
+      dock.endInitialRestore();
+    }
+
+    lumine.workspace.showDockItem(log);
+    assert.equal(log.list.children.length, 2);
+    assert.ok(log.list.firstElementChild.textContent.includes("published during restore"));
+    assert.ok(log.timestampInterval);
+  });
+
+  it("keeps the message and actions readable in a narrow split without losing the buttons", (t) => {
+    const log = createLog();
+    globalThis.attachToDOM(log.element);
+    log.element.style.cssText = "position:fixed;left:0;top:0;width:920px;height:340px";
+    const open = t.mock.fn();
+    const row = log.addNotification(
+      new Notification("success", "Build completed successfully", {
+        buttons: [
+          { text: "Open the completed log", onDidClick: open },
+          { text: "Inspect results" },
+        ],
+      }),
+    );
+    row.querySelector(".timestamp").textContent = "17 minutes ago";
+    const title = row.querySelector(".message");
+    const actions = row.querySelector(".btn-toolbar");
+    const first = actions.firstElementChild;
+    assert.equal(actions.childElementCount, 2);
+    assert.ok(actions.getBoundingClientRect().left >= title.getBoundingClientRect().right);
+    for (const width of [300, 240]) {
+      log.element.style.width = `${width}px`;
+      const bounds = row.getBoundingClientRect();
+      const text = title.getBoundingClientRect();
+      assert.ok(text.width > width / 2, `message width ${text.width} in a ${width}px log`);
+      assert.ok(actions.getBoundingClientRect().top >= text.bottom);
+      for (const button of actions.children) {
+        const rect = button.getBoundingClientRect();
+        assert.ok(rect.left >= bounds.left && rect.right <= bounds.right + 1);
+        assert.ok(button.scrollWidth <= button.clientWidth + 1);
+      }
+    }
+    log.element.style.width = "920px";
+    assert.equal(actions.firstElementChild, first);
+    assert.ok(actions.getBoundingClientRect().left >= title.getBoundingClientRect().right);
+    first.click();
+    assert.equal(open.mock.callCount(), 1);
+  });
+
   it("ignores an asynchronous fatal notification render after its row is retired", async (t) => {
     const gate = Promise.withResolvers();
     const notification = new Notification("info", "delayed");

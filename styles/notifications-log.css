@@ -37,6 +37,7 @@
   }
 
   .notifications-log-items {
+    container: notifications-log / inline-size;
     flex: auto;
     list-style: none;
     padding: 0;
@@ -62,7 +63,8 @@
       }
 
       .notifications-log-notification {
-        flex: auto;
+        flex: 1 1 0;
+        min-width: 0;
         display: flex;
         position: relative;
         padding-left: var(--notifications-log-icon-size);
@@ -131,6 +133,40 @@
         text-align: center;
         line-height: var(--notifications-log-icon-size);
         padding: 0 var(--ui-spacing);
+      }
+
+      /* In a split dock the timestamp and actions can squeeze the title
+         down to a single character. Keep the existing controls and focus. */
+      @container notifications-log (width < 34em) {
+        &.has-log-actions {
+          flex-direction: column;
+
+          .notifications-log-notification {
+            flex: none;
+            flex-direction: column;
+          }
+
+          .btn-toolbar {
+            flex: none;
+            flex-wrap: wrap;
+            gap: calc(var(--ui-spacing) / 2);
+            padding-inline: var(--ui-spacing);
+
+            :is(a, button) {
+              min-width: 0;
+              max-width: 100%;
+              height: auto;
+              white-space: normal;
+              overflow-wrap: anywhere;
+            }
+          }
+
+          .timestamp {
+            align-self: flex-end;
+            line-height: 1.4;
+            padding-block: calc(var(--ui-spacing) / 2);
+          }
+        }
       }
     }
   }
