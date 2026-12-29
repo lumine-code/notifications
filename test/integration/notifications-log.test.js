@@ -78,6 +78,35 @@ describe("Notifications Log", function () {
       globalThis.attachToDOM(workspaceElement);
       return generateFakeFetchResponses(testMocks);
     });
+    it("retains identical steps and reopens them independently after expiry", () => {
+      const sequence = Symbol();
+      const first = lumine.notifications.addInfo("Step", { sequence, persistent: true });
+      const second = lumine.notifications.addInfo("Step", { sequence, persistent: true });
+      const parallel = lumine.notifications.addInfo("Step", {
+        sequence: Symbol(),
+        persistent: true,
+      });
+      const end = lumine.notifications.addSuccess("Finished", { sequence });
+      const rows = notificationsLogContainer.querySelectorAll(".notifications-log-item.info");
+      assert.equal(rows.length, 3);
+      assert.equal(first.isDismissed(), false);
+      assert.equal(second.isDismissed(), false);
+      clock.tick(NotificationElement.prototype.visibilityDuration);
+      assert.equal(first.isDismissed(), true);
+      assert.equal(second.isDismissed(), true);
+      assert.equal(end.isDismissed(), true);
+      assert.equal(parallel.isDismissed(), false);
+      assert.equal(
+        notificationsLogContainer.querySelectorAll(".notifications-log-item.info").length,
+        3,
+      );
+      for (const row of rows) row.click();
+      assert.equal(first.isDismissed(), false);
+      lumine.views.getView(second).element.querySelector(".close").click();
+      assert.equal(second.isDismissed(), true);
+      assert.equal(first.isDismissed(), false);
+    });
+
     it("adds an .notifications-log-item element to the container with a class corresponding to the type", function () {
       var notification;
       lumine.notifications.addSuccess("A message");
