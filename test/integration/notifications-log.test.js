@@ -68,7 +68,7 @@ describe("Notifications Log", function () {
       enableInitNotification = lumine.notifications.addSuccess(
         "A message to trigger initialization",
         {
-          dismissable: true,
+          persistent: true,
         },
       );
       enableInitNotification.dismiss();
@@ -118,7 +118,7 @@ describe("Notifications Log", function () {
       ].join("\n");
       const model = lumine.notifications.addWarning("Failed to **copy**", {
         detail,
-        dismissable: true,
+        persistent: true,
       });
       const item = notificationsLogContainer.querySelector(".notifications-log-item.warning");
       const heading = item.querySelector(".message");
@@ -147,7 +147,7 @@ describe("Notifications Log", function () {
       const model = lumine.notifications.addWarning("Could not delete one file.", {
         detail,
         detailCollapsed: true,
-        dismissable: true,
+        persistent: true,
       });
       const item = notificationsLogContainer.querySelector(".notifications-log-item.warning");
       const { element } = lumine.views.getView(model);
@@ -353,7 +353,7 @@ describe("Notifications Log", function () {
       var logItem, notification, notificationView, ref1;
       ((ref1 = []), (notification = ref1[0]), (notificationView = ref1[1]), (logItem = ref1[2]));
       describe("when the notification is not dismissed", function () {
-        return describe("when the notification is not dismissable", function () {
+        return describe("when the notification is not persistent", function () {
           beforeEach(function () {
             notification = lumine.notifications.addInfo("A message");
             notificationView = lumine.views.getView(notification);
@@ -361,10 +361,19 @@ describe("Notifications Log", function () {
               ".notifications-log-item.info",
             ));
           });
-          return it("makes the notification dismissable", function () {
+          it("reopens an expired notification without restarting its timer", () => {
+            clock.tick(NotificationElement.prototype.visibilityDuration);
+            assert.equal(notification.isDismissed(), true);
             logItem.click();
-            assert.equal(notificationView.element.classList.contains("has-close"), true);
-            assert.equal(notification.isDismissable(), true);
+            clock.tick(NotificationElement.prototype.visibilityDuration);
+            assert.equal(notification.isPersistent(), true);
+            assert.equal(notification.isDismissed(), false);
+            assert.equal(isVisible(notificationView.element), true);
+          });
+          return it("makes the notification persistent", function () {
+            logItem.click();
+            assert.equal(notificationView.element.classList.contains("persistent"), true);
+            assert.equal(notification.isPersistent(), true);
             clock.tick(NotificationElement.prototype.visibilityDuration);
             clock.tick(NotificationElement.prototype.animationDuration);
             return assert.equal(isVisible(notificationView.element), true);
@@ -374,7 +383,7 @@ describe("Notifications Log", function () {
       return describe("when the notification is dismissed", function () {
         beforeEach(function () {
           notification = lumine.notifications.addInfo("A message", {
-            dismissable: true,
+            persistent: true,
           });
           notificationView = lumine.views.getView(notification);
           logItem = notificationsLogContainer.querySelector(".notifications-log-item.info");
@@ -391,7 +400,7 @@ describe("Notifications Log", function () {
           assert.ok(!icon.classList.contains("icon-info"));
           logItem.click();
           assert.equal(didDisplay, true);
-          assert.equal(notification.dismissed, false);
+          assert.equal(notification.isDismissed(), false);
           assert.ok(icon.classList.contains("icon-info"));
           return assert.equal(isVisible(notificationView.element), true);
         });
@@ -406,7 +415,7 @@ describe("Notifications Log", function () {
             notification.dismiss();
             clock.tick(NotificationElement.prototype.animationDuration);
             assert.equal(didDismiss, true);
-            assert.equal(notification.dismissed, true);
+            assert.equal(notification.isDismissed(), true);
             return assert.equal(isVisible(notificationView.element), false);
           });
         });
@@ -422,9 +431,9 @@ describe("Notifications Log", function () {
       var clearButton;
       clearButton = workspaceElement.querySelector(".notifications-log .notifications-clear-log");
       lumine.notifications.addInfo("A message", {
-        dismissable: true,
+        persistent: true,
       });
-      lumine.notifications.addInfo("non-dismissable");
+      lumine.notifications.addInfo("temporary");
       return clearButton.click();
     });
     return it("clears the notifications", function () {

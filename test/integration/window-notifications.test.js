@@ -27,7 +27,7 @@ describe("notifications in editor windows", () => {
     const cancel = t.mock.fn();
     const notification = lumine.notifications.addWarning("Save the example before running it.", {
       window: extra,
-      dismissable: true,
+      persistent: true,
       buttons: [
         { text: "Save", onDidClick: save },
         { text: "Cancel", onDidClick: cancel },
@@ -52,7 +52,7 @@ describe("notifications in editor windows", () => {
     const extra = await workspace.openEditorWindow({ show: false });
     t.mock.method(workspace, "getFocusedWindow", () => extra);
     const notification = lumine.notifications.addInfo("Default notification.", {
-      dismissable: true,
+      persistent: true,
     });
     const element = lumine.views.getView(notification).element;
 
@@ -66,11 +66,11 @@ describe("notifications in editor windows", () => {
     const extra = await workspace.openEditorWindow({ show: false });
     const Notification = require("lumine").Notification;
     const local = new Notification("warning", "The file cannot be saved.", {
-      dismissable: true,
+      persistent: true,
     });
     const remote = new Notification("warning", "The file cannot be saved.", {
       window: extra,
-      dismissable: true,
+      persistent: true,
     });
     local.timestamp = remote.timestamp = new Date(0);
 
@@ -90,7 +90,7 @@ describe("notifications in editor windows", () => {
   it("keeps an immediately repeated decision reachable after the previous one is cancelled", (t) => {
     const Notification = require("lumine").Notification;
     const options = {
-      dismissable: true,
+      persistent: true,
       buttons: [{ text: "Save", onDidClick: t.mock.fn() }],
     };
     const first = new Notification("warning", "Save the file before running it.", options);
@@ -121,7 +121,7 @@ describe("notifications in editor windows", () => {
     logs.push(log);
     const notification = lumine.notifications.addWarning("Window-owned notification.", {
       window: extra,
-      dismissable: true,
+      persistent: true,
     });
     const view = lumine.views.getView(notification);
     const root = view.element.parentElement;
@@ -146,10 +146,10 @@ describe("notifications in editor windows", () => {
   it("removes every window root when the package deactivates", async (t) => {
     const workspace = lumine.workspace;
     const extra = await workspace.openEditorWindow({ show: false });
-    const local = lumine.notifications.addInfo("Main window notification.", { dismissable: true });
+    const local = lumine.notifications.addInfo("Main window notification.", { persistent: true });
     const remote = lumine.notifications.addInfo("Other window notification.", {
       window: extra,
-      dismissable: true,
+      persistent: true,
     });
     const dismissed = t.mock.fn();
     local.onDidDismiss(dismissed);

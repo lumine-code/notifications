@@ -34,24 +34,12 @@ lumine-notifications {
     }
   }
 
-  lumine-notification:first-child {
+  lumine-notification:first-child:not(:only-child) {
     .close-all {
       display: block;
     }
     .message {
-      padding-right: calc(var(--ui-spacing) * 2 + 95px); /* space for icon and button */
-    }
-  }
-
-  lumine-notification:only-child {
-    .close-all {
-      display: none;
-    }
-    .message {
-      padding-right: inherit;
-    }
-    &.has-close .message {
-      padding-right: calc(var(--ui-spacing) + 24px); /* space for icon */
+      padding-right: var(--notifications-actions-width, calc(var(--ui-spacing) * 2 + 95px));
     }
   }
 
@@ -109,7 +97,6 @@ lumine-notifications {
     }
 
     .meta,
-    .close,
     .detail,
     .stack-toggle,
     .stack-container {
@@ -119,7 +106,6 @@ lumine-notifications {
     &.fatal .meta,
     &.has-description .meta,
     &.has-buttons .meta,
-    &.has-close .close,
     &.has-detail .detail:not([hidden]),
     &.has-stack .stack-toggle,
     &.has-stack .stack-container {
@@ -132,14 +118,12 @@ lumine-notifications {
       border-top: 1px solid rgba(0, 0, 0, 0.1);
       &.message {
         border-top: none;
+        /* Reserve the same space before and after the close button appears. */
+        padding-right: var(--notifications-close-width, 38px);
         p:last-child {
           margin-bottom: 0;
         }
       }
-    }
-
-    &.has-close .message {
-      padding-right: calc(var(--ui-spacing) + 24px); /* space for icon */
     }
 
     /* A message or a detail past its cap scrolls, and a scrollbar is painted at the
@@ -170,11 +154,16 @@ lumine-notifications {
       background: none;
     }
 
+    &:is(.persistent, :hover, :focus-within) .close {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
     .close {
       position: absolute;
       top: 0;
       right: 0;
-      width: 38px;
+      width: var(--notifications-close-width, 38px);
       height: 38px;
       line-height: 38px;
       text-align: center;
@@ -185,11 +174,11 @@ lumine-notifications {
       padding: 0;
       background: transparent;
       color: var(--notifications-foreground);
-      opacity: 1;
+      opacity: 0;
+      pointer-events: none;
       &:hover,
       &:focus-visible {
         color: var(--notifications-foreground);
-        opacity: 1;
         background-color: rgb(from currentColor r g b / 10%);
       }
       &:focus-visible {

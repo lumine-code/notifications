@@ -93,7 +93,7 @@ describe("Notification status foreground pairs", () => {
   it("keeps dismiss actions as readable as their notification message", () => {
     for (const status of ["fatal", "error", "warning", "info", "success", "hint"]) {
       const notification = document.createElement("lumine-notification");
-      notification.className = `${status} has-close`;
+      notification.className = `${status} persistent`;
       notification.innerHTML =
         '<div class="content">Message</div><div class="close">Close</div><div class="close-all btn btn-error">Close All</div>';
       container.appendChild(notification);
@@ -105,10 +105,34 @@ describe("Notification status foreground pairs", () => {
     }
   });
 
+  it("reserves the close button's space before focus and while pinned", () => {
+    const notification = document.createElement("lumine-notification");
+    notification.style.position = "fixed";
+    notification.style.left = "-2000px";
+    notification.innerHTML =
+      '<div class="content"><div class="item message">Message</div></div><button class="close">Close</button>';
+    container.appendChild(notification);
+    const close = notification.querySelector(".close");
+    const message = notification.querySelector(".message");
+    const padding = getComputedStyle(message).paddingRight;
+    assert.ok(parseFloat(padding) >= close.offsetWidth);
+    assert.equal(getComputedStyle(close).opacity, "0");
+    assert.equal(getComputedStyle(close).pointerEvents, "none");
+    close.focus();
+    assert.equal(getComputedStyle(close).opacity, "1");
+    assert.equal(getComputedStyle(close).pointerEvents, "auto");
+    assert.equal(getComputedStyle(message).paddingRight, padding);
+    close.blur();
+    assert.equal(getComputedStyle(close).opacity, "0");
+    notification.classList.add("persistent");
+    assert.equal(getComputedStyle(close).opacity, "1");
+    assert.equal(getComputedStyle(message).paddingRight, padding);
+  });
+
   it("keeps the left corners of the close button square", () => {
     container.style.setProperty("--ui-border-radius", "8px");
     const notification = document.createElement("lumine-notification");
-    notification.className = "warning has-close";
+    notification.className = "warning persistent";
     notification.innerHTML =
       '<button type="button" class="close icon icon-x" aria-label="Dismiss notification"></button>';
     container.appendChild(notification);

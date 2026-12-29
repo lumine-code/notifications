@@ -45,7 +45,7 @@
     },
     "defaultTimeout": {
       "title": "Default Timeout",
-      "description": "The default notification timeout for a non-dismissable notification.",
+      "description": "How long temporary notifications stay visible in milliseconds. Hovering pauses the countdown.",
       "type": "integer",
       "minimum": 1000,
       "default": 5000

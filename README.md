@@ -10,8 +10,8 @@ Fork of [pulsar-edit/pulsar](https://github.com/pulsar-edit/pulsar) (`packages/n
 - **Quiet hints**: renders a hint on the theme's own surface without a severity color, so an aside never reads as a smaller warning.
 - **Notification log**: keeps a searchable history of notifications in a dedicated panel.
 - **Syntax highlighting**: highlights literal details with the grammar named by `detailGrammar`, such as `source.diff`, when you expand the notification.
-- **Error reporting**: captures uncaught exceptions and presents them as dismissable error notifications.
-- **Configurable timeout**: control how long non-dismissable notifications stay on screen.
+- **Error reporting**: captures uncaught exceptions and presents them as persistent error notifications.
+- **Configurable timeout**: hover to pause the countdown and reveal the close button, or click the message to keep it open. Persistent notifications always show the close button.
 
 ![Read the real completion notification after synchronizing a project folder.](.github/demo.png)
 

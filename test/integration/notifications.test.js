@@ -33,6 +33,13 @@ describe("Notifications", function () {
     beforeEach(async () => {
       await Promise.resolve(lumine.packages.deactivatePackage("notifications"));
     });
+    it("does not revive a message dismissed before the view was ready", async () => {
+      const model = lumine.notifications.addInfo("Already closed");
+      model.dismiss();
+      await lumine.packages.activatePackage("notifications");
+      assert.equal(model.isDismissed(), true);
+      assert.equal(workspaceElement.querySelector("lumine-notification.info"), null);
+    });
     return it("displays all non displayed notifications", async () => {
       var error, warning;
       warning = new Notification("warning", "Un-displayed warning");
@@ -111,9 +118,8 @@ describe("Notifications", function () {
       );
       assert.ok(icon.classList.contains("icon-flame"));
       iconProvider.dispose();
-      // A hint asks nothing of the user, so it autohides like any other
-      // notification left non-dismissable.
-      return assert.ok(!hint.classList.contains("has-close"));
+      // Hints close automatically by default.
+      return assert.ok(!hint.classList.contains("persistent"));
     });
     it("displays notification with a detail when a detail is specified", function () {
       var notification;
@@ -188,7 +194,7 @@ describe("Notifications", function () {
         detailCollapsed: true,
         detailGrammar: "source.diff",
         stack: "stack",
-        dismissable: true,
+        persistent: true,
       });
       const view = lumine.views.getView(model);
       const toggle = view.element.querySelector(".detail-toggle");
@@ -234,7 +240,7 @@ describe("Notifications", function () {
       const model = lumine.notifications.addSuccess("Changes", {
         detail: "+ new",
         detailGrammar: "source.diff",
-        dismissable: true,
+        persistent: true,
       });
       const { signal } = highlight.mock.calls.at(-1).arguments[2];
       model.dismiss();
@@ -245,7 +251,7 @@ describe("Notifications", function () {
     it("opens ordinary details by default and lets the user collapse them", function () {
       const model = lumine.notifications.addWarning("Cannot open the project.", {
         detail: "The directory is unavailable.",
-        dismissable: true,
+        persistent: true,
       });
       const { element } = lumine.views.getView(model);
       const detail = element.querySelector(".detail");
@@ -281,7 +287,7 @@ describe("Notifications", function () {
     it("keeps a collapsed notification the same height as its summary alone", function () {
       startNotificationClock();
       const summary = "Could not delete a file.";
-      const plain = lumine.notifications.addWarning(summary, { dismissable: true });
+      const plain = lumine.notifications.addWarning(summary, { persistent: true });
       const summaryHeight = lumine.views.getView(plain).element.offsetHeight;
       plain.dismiss();
       clock.tick(NotificationElement.prototype.animationDuration);
@@ -289,7 +295,7 @@ describe("Notifications", function () {
       const model = lumine.notifications.addWarning(summary, {
         detail: "The file is in use.",
         detailCollapsed: true,
-        dismissable: true,
+        persistent: true,
       });
       const { element } = lumine.views.getView(model);
 
@@ -306,7 +312,7 @@ describe("Notifications", function () {
       const model = lumine.notifications.addWarning("Could not delete 60 files.", {
         detail: lines.join("\n"),
         detailCollapsed: true,
-        dismissable: true,
+        persistent: true,
       });
       const element = lumine.views.getView(model).element;
       const detail = element.querySelector(".detail");
@@ -341,12 +347,12 @@ describe("Notifications", function () {
       assert.equal(toggle.getAttribute("aria-expanded"), "false");
       assert.equal(isVisible(detail), false);
     });
-    describe("when a dismissable notification is added", function () {
+    describe("when a persistent notification is added", function () {
       it("is removed when Notification::dismiss() is called", function () {
         startNotificationClock();
         var notification, notificationElement;
         notification = lumine.notifications.addSuccess("A message", {
-          dismissable: true,
+          persistent: true,
         });
         notificationElement = notificationContainer.querySelector("lumine-notification.success");
         assert.equal(notificationContainer.childNodes.length, 1);
@@ -362,7 +368,7 @@ describe("Notifications", function () {
         startNotificationClock();
         var notificationElement;
         lumine.notifications.addSuccess("A message", {
-          dismissable: true,
+          persistent: true,
         });
         notificationElement = notificationContainer.querySelector("lumine-notification.success");
         assert.equal(notificationContainer.childNodes.length, 1);
@@ -377,7 +383,7 @@ describe("Notifications", function () {
         globalThis.attachToDOM(workspaceElement);
         const editor = await lumine.workspace.open();
         const model = lumine.notifications.addSuccess("Keyboard dismissal", {
-          dismissable: true,
+          persistent: true,
         });
         const element = notificationContainer.querySelector("lumine-notification.success");
         const close = element.querySelector(".close");
@@ -396,7 +402,7 @@ describe("Notifications", function () {
         const model = lumine.notifications.addSuccess("Read [details](https://example.com)");
         const element = notificationContainer.querySelector("lumine-notification.success");
         element.querySelector(".message a").focus();
-        assert.equal(model.isDismissable(), true);
+        assert.equal(model.isPersistent(), true);
         clock.tick(NotificationElement.prototype.visibilityDuration);
         assert.ok(!element.classList.contains("remove"));
       });
@@ -404,7 +410,7 @@ describe("Notifications", function () {
         startNotificationClock();
         var notificationElement;
         lumine.notifications.addSuccess("A message", {
-          dismissable: true,
+          persistent: true,
         });
         notificationElement = notificationContainer.querySelector("lumine-notification.success");
         assert.equal(notificationContainer.childNodes.length, 1);
@@ -420,10 +426,10 @@ describe("Notifications", function () {
         startNotificationClock();
         var notification1, notificationElement2;
         notification1 = lumine.notifications.addSuccess("First message", {
-          dismissable: true,
+          persistent: true,
         });
         lumine.notifications.addError("Second message", {
-          dismissable: true,
+          persistent: true,
         });
         notificationElement2 = notificationContainer.querySelector("lumine-notification.error");
         assert.equal(notificationContainer.childNodes.length, 2);
@@ -446,12 +452,85 @@ describe("Notifications", function () {
       });
     });
     describe("when an autoclose notification is added", function () {
-      var model, notification, ref2;
-      ((ref2 = []), (notification = ref2[0]), (model = ref2[1]));
-      beforeEach(function () {
+      let model, notification, now;
+      beforeEach(function (t) {
+        now = 0;
+        t.mock.method(performance, "now", () => now);
         startNotificationClock();
         model = lumine.notifications.addSuccess("A message");
-        return (notification = notificationContainer.querySelector("lumine-notification.success"));
+        notification = notificationContainer.querySelector("lumine-notification.success");
+      });
+      it("retires a suppressed duplicate and shows the message again after clearing", () => {
+        const duplicate = new Notification("success", model.getMessage());
+        duplicate.timestamp = model.getTimestamp();
+        lumine.notifications.addNotification(duplicate);
+        assert.equal(duplicate.isDismissed(), true);
+        assert.equal(model.isDismissed(), false);
+        assert.equal(notificationContainer.children.length, 1);
+        lumine.notifications.clear();
+        clock.tick(NotificationElement.prototype.animationDuration);
+        const next = new Notification("success", model.getMessage());
+        next.timestamp = model.getTimestamp();
+        lumine.notifications.addNotification(next);
+        assert.equal(next.isDismissed(), false);
+        assert.equal(notificationContainer.firstElementChild, lumine.views.getView(next).element);
+      });
+      it("pauses on hover and resumes only the time left across repeated visits", (t) => {
+        const dismissed = t.mock.fn();
+        model.onDidDismiss(dismissed);
+        const advance = (ms) => {
+          now += ms;
+          clock.tick(ms);
+        };
+        for (const elapsed of [1500, 1000]) {
+          advance(elapsed);
+          notification.dispatchEvent(new MouseEvent("mouseenter"));
+          advance(6000);
+          assert.equal(model.isPersistent(), false);
+          assert.equal(model.isDismissed(), false);
+          notification.dispatchEvent(new MouseEvent("mouseleave"));
+        }
+        advance(2499);
+        assert.equal(model.isDismissed(), false);
+        advance(1);
+        assert.equal(model.isDismissed(), true);
+        assert.equal(dismissed.mock.callCount(), 1);
+        assert.ok(notification.classList.contains("remove"));
+      });
+      it("closes on the first click without pinning or starting a second timeout", (t) => {
+        const dismissed = t.mock.fn();
+        model.onDidDismiss(dismissed);
+        notification.dispatchEvent(new MouseEvent("mouseenter"));
+        const close = notification.querySelector(".close");
+        close.focus();
+        assert.equal(getComputedStyle(close).opacity, "1");
+        close.click();
+        assert.equal(model.isDismissed(), true);
+        assert.equal(model.isPersistent(), false);
+        notification.dispatchEvent(new MouseEvent("mouseleave"));
+        clock.tick(6000);
+        assert.equal(notification.parentElement, null);
+        assert.equal(dismissed.mock.callCount(), 1);
+      });
+      it("waits for both keyboard focus and the pointer to leave", () => {
+        const close = notification.querySelector(".close");
+        notification.dispatchEvent(new MouseEvent("mouseenter"));
+        close.focus();
+        notification.dispatchEvent(new MouseEvent("mouseleave"));
+        clock.tick(6000);
+        assert.equal(model.isDismissed(), false);
+        close.blur();
+        clock.tick(5000);
+        assert.equal(model.isDismissed(), true);
+      });
+      it("shows a persistent copy alongside a temporary message and closes both", () => {
+        const other = lumine.notifications.addSuccess("A message", { persistent: true });
+        const view = lumine.views.getView(other).element;
+        assert.equal(view.parentElement, notificationContainer);
+        assert.equal(getComputedStyle(view.querySelector(".close")).opacity, "1");
+        notification.querySelector(".close-all").click();
+        assert.equal(model.isDismissed(), true);
+        assert.equal(other.isDismissed(), true);
       });
       it("closes and removes the message after a given amount of time", function () {
         assert.ok(!notification.classList.contains("remove"));
@@ -463,10 +542,12 @@ describe("Notifications", function () {
       });
       return describe("when the notification is clicked", function () {
         beforeEach(function () {
-          return notification.click();
+          notification.dispatchEvent(new MouseEvent("mouseenter"));
+          notification.querySelector(".message").click();
+          notification.dispatchEvent(new MouseEvent("mouseleave"));
         });
-        it("makes the notification dismissable", function () {
-          assert.ok(notification.classList.contains("has-close"));
+        it("makes the notification persistent", function () {
+          assert.ok(notification.classList.contains("persistent"));
           clock.tick(NotificationElement.prototype.visibilityDuration);
           return assert.ok(!notification.classList.contains("remove"));
         });
@@ -519,7 +600,7 @@ describe("Notifications", function () {
               text: "Open result",
               onDidClick(event) {
                 event.stopPropagation();
-                assert.equal(notification.isDismissable(), true);
+                assert.equal(notification.isPersistent(), true);
                 notification.dismiss();
                 assert.equal(notification.isDismissed(), true);
               },
@@ -531,13 +612,13 @@ describe("Notifications", function () {
           buttons: [{ text: "Open another result" }],
         });
         const untouchedElement = lumine.views.getView(untouched).element;
-        assert.equal(notification.isDismissable(), false);
-        assert.equal(untouched.isDismissable(), false);
+        assert.equal(notification.isPersistent(), false);
+        assert.equal(untouched.isPersistent(), false);
         element.querySelector(".btn-toolbar .btn").click();
         assert.equal(notification.isDismissed(), true);
         assert.ok(element.classList.contains("remove"));
         assert.ok(!untouchedElement.classList.contains("remove"));
-        assert.equal(untouched.isDismissable(), false);
+        assert.equal(untouched.isPersistent(), false);
         clock.tick(NotificationElement.prototype.animationDuration);
         assert.equal(element.parentElement, null);
         assert.equal(untouchedElement.parentElement, notificationContainer);
@@ -758,7 +839,7 @@ describe("Notifications", function () {
 
           var button;
           assert.equal(notificationContainer.childNodes.length, 1);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(fatalError.innerHTML.includes("ReferenceError: a is not defined"));
           assert.ok(
             fatalError.innerHTML.includes(
@@ -833,7 +914,7 @@ describe("Notifications", function () {
             globalThis.assertCalledWith(
               lumine.notifications.addWarning,
               "Unable to copy the error report.",
-              { detail: error.message, dismissable: true },
+              { detail: error.message, persistent: true },
             );
           } finally {
             window.removeEventListener("unhandledrejection", onUnhandledRejection);
@@ -916,7 +997,7 @@ describe("Notifications", function () {
           lumine.notifications.addFatalError(message, {
             stack: stack,
             detail: detail,
-            dismissable: true,
+            persistent: true,
           });
           notificationContainer = workspaceElement.querySelector("lumine-notifications");
           return (fatalError = notificationContainer.querySelector("lumine-notification.fatal"));
@@ -924,7 +1005,7 @@ describe("Notifications", function () {
         return it("displays a fatal error with the package name in the error", async () => {
           await fatalError.getRenderPromise();
           assert.equal(notificationContainer.childNodes.length, 1);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(fatalError.innerHTML.includes("Uncaught ReferenceError: path is not defined"));
           assert.ok(
             fatalError.innerHTML.includes(
@@ -953,7 +1034,7 @@ describe("Notifications", function () {
           lumine.notifications.addFatalError(message, {
             stack: stack,
             detail: detail,
-            dismissable: true,
+            persistent: true,
           });
           notificationContainer = workspaceElement.querySelector("lumine-notifications");
           return (fatalError = notificationContainer.querySelector("lumine-notification.fatal"));
@@ -961,7 +1042,7 @@ describe("Notifications", function () {
         return it("displays a fatal error with the package name in the error", async () => {
           await fatalError.getRenderPromise();
           assert.equal(notificationContainer.childNodes.length, 1);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(fatalError.innerHTML.includes("ReferenceError: unloaded error"));
           assert.ok(
             fatalError.innerHTML.includes(
@@ -992,7 +1073,7 @@ describe("Notifications", function () {
             stack: stack,
             detail: detail,
             packageName: "broken-load",
-            dismissable: true,
+            persistent: true,
           });
           notificationContainer = workspaceElement.querySelector("lumine-notifications");
           return (fatalError = notificationContainer.querySelector("lumine-notification.fatal"));
@@ -1000,7 +1081,7 @@ describe("Notifications", function () {
         return it("displays a fatal error with the package name in the error", async () => {
           await fatalError.getRenderPromise();
           assert.equal(notificationContainer.childNodes.length, 1);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(
             fatalError.innerHTML.includes(
               "TypeError: Cannot read property 'prototype' of undefined",
@@ -1040,7 +1121,7 @@ describe("Notifications", function () {
             stack: stack,
             detail: detail,
             packageName: "language-broken-grammar",
-            dismissable: true,
+            persistent: true,
           });
           notificationContainer = workspaceElement.querySelector("lumine-notifications");
           return (fatalError = notificationContainer.querySelector("lumine-notification.fatal"));
@@ -1048,7 +1129,7 @@ describe("Notifications", function () {
         return it("displays a fatal error with the package name in the error", async () => {
           await fatalError.getRenderPromise();
           assert.equal(notificationContainer.childNodes.length, 1);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(
             fatalError.innerHTML.includes(
               "Failed to load a language-broken-grammar package grammar",
@@ -1083,7 +1164,7 @@ describe("Notifications", function () {
             stack: stack,
             detail: detail,
             packageName: "broken-activation",
-            dismissable: true,
+            persistent: true,
           });
           notificationContainer = workspaceElement.querySelector("lumine-notifications");
           return (fatalError = notificationContainer.querySelector("lumine-notification.fatal"));
@@ -1091,7 +1172,7 @@ describe("Notifications", function () {
         return it("displays a fatal error with the package name in the error", async () => {
           await fatalError.getRenderPromise();
           assert.equal(notificationContainer.childNodes.length, 1);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(
             fatalError.innerHTML.includes("TypeError: Cannot read property 'command' of undefined"),
           );
@@ -1177,7 +1258,7 @@ describe("Notifications", function () {
           var button;
           assert.equal(notificationContainer.childNodes.length, 1);
           assert.notEqual(fatalError, undefined);
-          assert.ok(fatalError.classList.contains("has-close"));
+          assert.ok(fatalError.classList.contains("persistent"));
           assert.ok(fatalError.innerHTML.includes("ReferenceError: a is not defined"));
           assert.ok(fatalError.innerHTML.includes("bug in Lumine"));
           assert.equal(fatalError.issue.getPackageName(), undefined);
@@ -1455,7 +1536,7 @@ describe("Notifications", function () {
             error.code = "ENOENT";
             return window.onerror.call(window, error.message, "abc", 2, 3, error);
           });
-          return it("displays a dismissable error without the stack trace", function () {
+          return it("displays a persistent error without the stack trace", function () {
             var error;
             notificationContainer = workspaceElement.querySelector("lumine-notifications");
             error = notificationContainer.querySelector("lumine-notification.error");
