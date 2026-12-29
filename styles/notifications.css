@@ -39,7 +39,10 @@ lumine-notifications {
       display: block;
     }
     .message {
-      padding-right: var(--notifications-actions-width, calc(var(--ui-spacing) * 2 + 95px));
+      padding-right: var(
+        --notifications-actions-width,
+        calc(var(--notifications-close-width, 38px) + 6.5em)
+      );
     }
   }
 
@@ -151,6 +154,7 @@ lumine-notifications {
       position: absolute;
       top: 7px;
       right: 38px;
+      margin-right: 0.5em;
       background: none;
     }
 

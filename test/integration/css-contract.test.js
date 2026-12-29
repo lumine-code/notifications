@@ -129,6 +129,30 @@ describe("Notification status foreground pairs", () => {
     assert.equal(getComputedStyle(message).paddingRight, padding);
   });
 
+  it("leaves space on both sides of Close All in a stack", () => {
+    const notification = document.createElement("lumine-notification");
+    notification.style.animation = "none";
+    notification.innerHTML =
+      '<div class="content"><div class="message item">Message</div></div>' +
+      '<button class="close icon icon-x"></button>' +
+      '<button class="close-all btn btn-error">Close All</button>';
+    container.append(notification, document.createElement("lumine-notification"));
+    const close = notification.querySelector(".close");
+    const all = notification.querySelector(".close-all");
+    const message = notification.querySelector(".message");
+    for (const persistent of [false, true]) {
+      notification.classList.toggle("persistent", persistent);
+      const bounds = all.getBoundingClientRect();
+      const textRight =
+        message.getBoundingClientRect().right - parseFloat(getComputedStyle(message).paddingRight);
+      assert.ok(bounds.width > 0);
+      assert.ok(close.getBoundingClientRect().left - bounds.right >= 4);
+      assert.ok(bounds.left - textRight >= 4);
+    }
+    container.lastElementChild.remove();
+    assert.equal(all.offsetWidth, 0);
+  });
+
   it("keeps the left corners of the close button square", () => {
     container.style.setProperty("--ui-border-radius", "8px");
     const notification = document.createElement("lumine-notification");
