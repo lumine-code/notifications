@@ -15,6 +15,52 @@ describe("Notification status foreground pairs", () => {
   });
   afterEach(() => stylesheet.dispose());
 
+  it("only animates the height of a dismissed notification when a visible card follows", () => {
+    const makeToast = () => {
+      const toast = document.createElement("lumine-notification");
+      toast.style.setProperty("--notifications-max-height", "60px");
+      toast.innerHTML = '<div class="content" style="height:60px">Message</div>';
+      container.appendChild(toast);
+      return toast;
+    };
+    const first = makeToast();
+    const second = makeToast();
+    const last = makeToast();
+    const start = last.offsetTop;
+    assert.ok(start > 0);
+    second.classList.add("remove");
+    const shrink = (toast) =>
+      toast.getAnimations().find((animation) => animation.animationName === "notification-shrink");
+    if (matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      assert.equal(getComputedStyle(second).visibility, "hidden");
+      assert.equal(second.offsetHeight, 0);
+      assert.equal(shrink(second), undefined);
+      return;
+    }
+
+    const collapse = shrink(second);
+    assert.ok(collapse);
+    collapse.pause();
+    collapse.currentTime = 240;
+    assert.ok(second.offsetHeight > 0 && second.offsetHeight < 60);
+    assert.ok(last.offsetTop < start);
+
+    last.classList.add("remove");
+    first.classList.add("remove");
+    for (const toast of [first, second, last]) {
+      assert.equal(shrink(toast), undefined);
+      const fade = toast.getAnimations().find((a) => a.animationName === "notification-hide");
+      assert.ok(fade);
+      fade.finish();
+      assert.equal(getComputedStyle(toast).visibility, "hidden");
+    }
+    // Reopening during the grace period restores a fully interactive card.
+    second.classList.remove("remove");
+    assert.equal(getComputedStyle(second).visibility, "visible");
+    assert.equal(getComputedStyle(second).pointerEvents, "auto");
+    assert.equal(second.offsetHeight, 60);
+  });
+
   function pixels(color) {
     const canvas = document.createElement("canvas");
     canvas.width = canvas.height = 1;
