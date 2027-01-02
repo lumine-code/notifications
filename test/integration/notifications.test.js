@@ -1277,10 +1277,14 @@ describe("Notifications", function () {
           const stackToggle = detail.querySelector(".stack-toggle");
           const stackContainer = detail.querySelector(".stack-container");
 
+          assert.ok(fatalError.querySelector(".btn-copy-report.icon-clippy"));
+          assert.ok(fatalError.querySelector(".close.icon-x"));
           assert.equal(isVisible(stackToggle), true);
           assert.equal(isVisible(stackContainer), false);
+          assert.ok(stackToggle.querySelector('.icon-plus[aria-hidden="true"]'));
           stackToggle.click();
           assert.equal(isVisible(stackContainer), true);
+          assert.ok(stackToggle.querySelector('.icon-dash[aria-hidden="true"]'));
 
           detailToggle.click();
           assert.equal(isVisible(stackToggle), false);
@@ -1291,6 +1295,7 @@ describe("Notifications", function () {
           assert.equal(isVisible(stackContainer), true);
           stackToggle.click();
           assert.equal(isVisible(stackContainer), false);
+          assert.ok(stackToggle.querySelector('.icon-plus[aria-hidden="true"]'));
         });
       });
       describe("when the there is an error searching for the issue", function () {
